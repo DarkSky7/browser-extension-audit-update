@@ -38,7 +38,7 @@ extensions claim a store origin that the store has never heard of.
 No third-party dependencies — Python 3.9+ and the standard library only.
 
 ```bash
-git clone https://github.com/<you>/browser-extension-audit-update
+git clone https://github.com/DarkSky7/browser-extension-audit-update
 cd browser-extension-audit-update
 python browser_extension_audit.py survey          # inventory
 ```
