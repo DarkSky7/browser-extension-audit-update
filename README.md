@@ -1,5 +1,7 @@
 # browser-extension-audit-update
 
+[![tests](https://github.com/DarkSky7/browser-extension-audit-update/actions/workflows/tests.yml/badge.svg)](https://github.com/DarkSky7/browser-extension-audit-update/actions/workflows/tests.yml)
+
 Inventory, reconcile and update browser extensions across **every** browser on a
 machine, on Windows, Linux and macOS — read-only by default.
 
