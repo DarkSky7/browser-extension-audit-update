@@ -11,12 +11,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        python: ["3.9", "3.12"]
+        include:
+          # Python 3.9 is the declared floor (requires-python >=3.9). It is no
+          # longer in setup-python's manifest for ubuntu-latest (Ubuntu 26.04),
+          # so the floor is exercised on the last LTS that still ships it.
+          - os: ubuntu-22.04
+            python: "3.9"
+          - os: ubuntu-latest
+            python: "3.12"
+          - os: windows-latest
+            python: "3.9"
+          - os: windows-latest
+            python: "3.12"
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - name: Byte-compile every module
@@ -36,3 +46,4 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install .
           browser-extension-audit-update --version
+          bea --version
