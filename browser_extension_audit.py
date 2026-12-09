@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""browser_suite_audit -- inventory, reconcile and update browser extensions across
+"""browser_extension_audit -- inventory, reconcile and update browser extensions across
 every browser on a machine, on Windows and Linux.
 
 WHY
@@ -27,12 +27,12 @@ DESIGN
     to its own cache/state file.
 
 USAGE
-    browser_suite_audit.py survey                 # everything, human readable
-    browser_suite_audit.py survey --json out.json # machine readable
-    browser_suite_audit.py reconcile              # cross-browser suite matrix
-    browser_suite_audit.py outdated               # extensions behind their store
-    browser_suite_audit.py update --dry-run       # what would be updated
-    browser_suite_audit.py update                 # run the browsers' own updaters
+    browser_extension_audit.py survey                 # everything, human readable
+    browser_extension_audit.py survey --json out.json # machine readable
+    browser_extension_audit.py reconcile              # cross-browser suite matrix
+    browser_extension_audit.py outdated               # extensions behind their store
+    browser_extension_audit.py update --dry-run       # what would be updated
+    browser_extension_audit.py update                 # run the browsers' own updaters
 
 EXIT CODES
     0 ok        1 usage/parse error        2 something needs attention (drift found)
@@ -58,7 +58,7 @@ HOME = os.path.expanduser("~")
 
 # Keep in step with pyproject.toml. `--version` reads this, so an installed console
 # script and a source checkout never disagree about what they are.
-VERSION = "0.9.0"
+VERSION = "0.10.0"
 
 # ---------------------------------------------------------------------------
 # identity
@@ -782,7 +782,7 @@ def fmt_age(dt):
 def cmd_survey(args):
     browsers, ext_count = survey()
     if args.json:
-        payload = {"generated": now_iso(), "tool": "browser-suite-audit",
+        payload = {"generated": now_iso(), "tool": "browser-extension-audit-update",
                    "version": VERSION, "schema": 1,
                    "host": platform.node(),
                    "os": platform.platform(), "browsers": [b.to_dict() for b in browsers]}
@@ -1046,7 +1046,7 @@ CACHE_TTL = 12 * 3600
 def _http(url, timeout=20):
     import urllib.request
     req = urllib.request.Request(url, headers={
-        "User-Agent": "Mozilla/5.0 (compatible; browser-suite-audit/1.0)",
+        "User-Agent": "Mozilla/5.0 (compatible; browser-extension-audit-update/1.0)",
     })
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read().decode("utf-8", "replace")
@@ -1309,7 +1309,7 @@ def cmd_outdated(args):
     rows, counts = classify_rows(rows, args)
     if args.json:
         with open(args.json, "w", encoding="utf-8") as fh:
-            json.dump({"generated": now_iso(), "tool": "browser-suite-audit",
+            json.dump({"generated": now_iso(), "tool": "browser-extension-audit-update",
                        "version": VERSION, "schema": 1,
                        "summary": counts, "rows": rows}, fh, indent=2)
         print("wrote %s" % args.json)
@@ -1570,11 +1570,89 @@ def cmd_verify_pairs(args):
     return 0
 
 
+def cmd_risk(args):
+    """Report what each extension is CAPABLE of. Deliberately not a score, not a verdict.
+
+    See extension_risk.py's module docstring: capability, code surface and provenance are
+    evidence. A privacy extension and a tracker are indistinguishable in all three, so the
+    output is designed to be read by the person whose data is at stake.
+    """
+    import extension_risk as xr
+
+    browsers, _ = survey()
+    rows = []
+    for b in browsers:
+        if args.browser and b.product.lower() != args.browser.lower():
+            continue
+        for p in b.profiles:
+            for e in p.extensions:
+                if e.get("install_kind") in ("component", "builtin"):
+                    continue
+                if args.only and args.only.lower() not in ((e.get("name") or "") + " " + (e.get("id") or "")).lower():
+                    continue
+                rec = xr.assess(e, is_blocker_hint=xr.is_blocker_ish(e))
+                rec["profile"] = p.name
+                rows.append(rec)
+
+    rows.sort(key=lambda r: (-r["strongest"], (r["name"] or "").lower()))
+    if args.json:
+        with open(args.json, "w", encoding="utf-8") as fh:
+            json.dump({"generated": now_iso(), "tool": "browser-extension-audit-update",
+                       "version": VERSION, "schema": 1,
+                       "note": "evidence only: capability + code surface + provenance. "
+                               "No score, no verdict.",
+                       "extensions": rows}, fh, indent=2)
+        print("wrote %s (%d extensions)" % (args.json, len(rows)))
+        return 0
+
+    print("%-34s %-9s %-12s %-6s %-5s %s" %
+          ("extension", "browser", "install", "caps", "code", "strongest finding"))
+    print("-" * 108)
+    for r in rows:
+        caps = len([f for f in r["findings"] if f["kind"] in ("combination", "permission")])
+        code = len([f for f in r["findings"] if f["kind"] == "code"])
+        top = next((f for f in r["findings"] if f["severity"] >= 2), None)
+        print("%-34s %-9s %-12s %-6s %-5s %s" %
+              ((r["name"] or r["id"])[:34], (r["browser"] or "")[:9],
+               (r["install_kind"] or "")[:12], caps, code,
+               (top["name"] + ": " + top["why"][:52]) if top else "-"))
+
+    if args.explain:
+        wanted = args.explain.lower()
+        for r in rows:
+            if wanted not in ((r["name"] or "") + " " + (r["id"] or "")).lower():
+                continue
+            print("\n=== %s  [%s / %s]  %s" % (r["name"], r["browser"], r["profile"], r["id"]))
+            if r["breadth"]:
+                print("  reach: all_sites=%s host_patterns=%s content_scripts=%s "
+                      "all_frames=%s document_start=%s" %
+                      (r["breadth"].get("all_sites"), r["breadth"].get("host_patterns"),
+                       r["breadth"].get("content_script_blocks"),
+                       r["breadth"].get("all_frames"), r["breadth"].get("document_start")))
+            if r["surface"].get("ok"):
+                print("  code: %s files, %s chars, minified-lines=%s" %
+                      (r["surface"].get("files"), r["surface"].get("chars"),
+                       r["surface"].get("minified_lines")))
+            for f in r["findings"]:
+                if f["severity"]:
+                    print("  [%d] %-24s %s" % (f["severity"], f["name"], f["why"]))
+            if r["hosts"]:
+                print("  hosts: %s" % ", ".join("%s(x%d)" % (h, c) for h, c in r["hosts"][:10]))
+
+    strong = [r for r in rows if r["strongest"] >= 3]
+    print("\n%d extension(s) assessed; %d with a strong finding, %d with attention-level."
+          % (len(rows), len(strong),
+             len([r for r in rows if r["strongest"] == 2])))
+    print("This is EVIDENCE, not a verdict: capability + code references + provenance. "
+          "Nothing here executes extension code.")
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--version", action="version",
-                    version="browser-suite-audit %s" % VERSION)
+                    version="browser-extension-audit-update %s" % VERSION)
     sub = ap.add_subparsers(dest="cmd")
     s = sub.add_parser("survey", help="full inventory, human or JSON")
     s.add_argument("--json", metavar="PATH")
@@ -1603,6 +1681,14 @@ def main(argv=None):
                    help="append the VERIFIED pairs to cross-store-ids.json")
     v.add_argument("--no-sleep", action="store_true")
     v.set_defaults(func=cmd_verify_pairs)
+
+    k = sub.add_parser("risk", help="capability + code surface + provenance per extension")
+    k.add_argument("--json", metavar="PATH")
+    k.add_argument("--browser", help="limit to one browser product, e.g. Chromium")
+    k.add_argument("--only", help="substring match on name or id")
+    k.add_argument("--explain", metavar="NAME_OR_ID",
+                   help="print the full finding list for matching extensions")
+    k.set_defaults(func=cmd_risk)
 
     args = ap.parse_args(argv)
     if not getattr(args, "func", None):

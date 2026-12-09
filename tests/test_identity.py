@@ -21,7 +21,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-spec = importlib.util.spec_from_file_location("bsa", os.path.join(ROOT, "browser_suite_audit.py"))
+spec = importlib.util.spec_from_file_location("bsa", os.path.join(ROOT, "browser_extension_audit.py"))
 bsa = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bsa)
 

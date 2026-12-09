@@ -1,6 +1,6 @@
 {
   "_README": [
-    "Curated chromium<->gecko identity map for browser_suite_audit.py.",
+    "Curated chromium<->gecko identity map for browser_extension_audit.py.",
     "CWS extension ids and AMO addon ids are DIFFERENT namespaces -- there is no",
     "deterministic way to link them, and name similarity is not identity.",
     "Add a pair ONLY after confirming it is the same product (same store listing",

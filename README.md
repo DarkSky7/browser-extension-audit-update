@@ -1,4 +1,4 @@
-# browser-suite-audit
+# browser-extension-audit-update
 
 Inventory, reconcile and update browser extensions across **every** browser on a
 machine, on Windows, Linux and macOS — read-only by default.
@@ -10,7 +10,7 @@ you rely on is in three of your five browsers, disabled in one, unpacked in anot
 reports that. This does.
 
 ```
-$ python browser_suite_audit.py reconcile
+$ python browser_extension_audit.py reconcile
 Extension suite reconciliation
 7 browser product(s), 10 profile(s) surveyed; 4 curated cross-store link(s)
 
@@ -38,9 +38,9 @@ extensions claim a store origin that the store has never heard of.
 No third-party dependencies — Python 3.9+ and the standard library only.
 
 ```bash
-git clone https://github.com/<you>/browser-suite-audit
-cd browser-suite-audit
-python browser_suite_audit.py survey          # inventory
+git clone https://github.com/<you>/browser-extension-audit-update
+cd browser-extension-audit-update
+python browser_extension_audit.py survey          # inventory
 ```
 
 ## Commands
@@ -52,10 +52,25 @@ python browser_suite_audit.py survey          # inventory
 | `outdated [--all] [--json PATH]` | per-extension store version check | 0 ok, 2 anything that needs attention |
 | `update --dry-run` / `update --yes` | run the vendors' own updaters (hidden console) | 0 |
 | `verify-pairs [--write]` | prove cross-store identity pairs from published homepages | 0 |
+| `risk [--json PATH] [--browser X] [--only STR] [--explain STR]` | capability + code surface + provenance per extension | 0 |
 
 `outdated` exit 2 covers `OUTDATED`, `DELISTED`, `NOT IN STORE`, `WRONG STORE` and
 `AHEAD of store` — the last three mean the bytes on disk did not come from where the
 metadata claims, which is a louder signal than being behind.
+
+## Suspicious-activity surface (`risk`)
+
+Reports **evidence**, never a verdict: what the manifest lets an extension reach
+(`cookies` + broad access, `nativeMessaging`, `proxy`/`debugger`, `management`…), what its
+JavaScript actually references (`eval`, `WebSocket`, fingerprinting APIs, literal URL
+destinations, at call-site counts), and who signed it / whether anything can update it.
+No code is executed and nothing is scored — a privacy extension and a tracker are
+identical in capability terms. Full reasoning, including the exemption for content
+blockers and the refusal to ship a "bad id" list, is in `docs/RISK-MODEL.md`.
+
+```bash
+bea risk --browser Brave --only ublock --explain ublock
+```
 
 ## How identity works (the part that is easy to get wrong)
 

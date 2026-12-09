@@ -1,6 +1,7 @@
 # Identity model — how `reconcile` decides two extensions are the same thing
 
-Status: implemented 2026-12-08. Covered by `tests/test_identity.py` (13 tests, all passing).
+Status: implemented 2026-12-08. Covered by `tests/test_identity.py` (12 tests) and `tests/test_risk.py` (22
+tests, including false-positive guards); all passing.
 
 ## The rule
 

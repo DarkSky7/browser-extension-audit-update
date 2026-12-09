@@ -20,17 +20,19 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Byte-compile every module
-        run: python -m compileall -q browser_suite_audit.py scripts tests
+        run: python -m compileall -q browser_extension_audit.py scripts tests
       - name: Identity model tests (offline, no browser required)
         run: python tests/test_identity.py
+      - name: Risk surface tests (offline; false-positive guards included)
+        run: python tests/test_risk.py
       - name: CLI surface
         run: |
-          python browser_suite_audit.py --version
-          python browser_suite_audit.py --help
+          python browser_extension_audit.py --version
+          python browser_extension_audit.py --help
       - name: Upstream-comparison tool --help
         run: python scripts/compare-extension-to-upstream.py --help
       - name: Packaging — install and run the console script
         run: |
           python -m pip install --upgrade pip
           python -m pip install .
-          browser-suite-audit --version
+          browser-extension-audit-update --version
