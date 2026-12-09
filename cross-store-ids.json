@@ -1,0 +1,42 @@
+{
+  "_README": [
+    "Curated chromium<->gecko identity map for browser_suite_audit.py.",
+    "CWS extension ids and AMO addon ids are DIFFERENT namespaces -- there is no",
+    "deterministic way to link them, and name similarity is not identity.",
+    "Add a pair ONLY after confirming it is the same product (same store listing",
+    "owner / homepage / vendor domain). Keys:",
+    "  product       canonical display name used on every row of the report",
+    "  chromium_ids  list of 32-char ids (a product can have several: store builds,",
+    "                Edge build, and per-browser path-derived ids for local installs)",
+    "  gecko_ids     list of AMO addon ids",
+    "  verified      how it was confirmed, and when",
+    "Rows whose ids are absent here stay family-scoped in the report and appear as",
+    "unconfirmed candidates -- never merged automatically."
+  ],
+  "pairs": [
+    {
+      "product": "uBlock Origin",
+      "chromium_ids": ["cjpalhdlnbpafiamejdnhcphjbkeiagm"],
+      "gecko_ids": ["uBlock0@raymondhill.net"],
+      "verified": "2026-12-08 both listings are Raymond Hill's uBlock Origin; the CWS id is the canonical one (now delisted, MV2). NOT jcokkipkhhgiakinbnnplhkdbjbgcgpe -- that id is unknown to both stores."
+    },
+    {
+      "product": "SponsorBlock for YouTube",
+      "chromium_ids": ["mnjggcdmjocbbbhaepdhchncahnbgone"],
+      "gecko_ids": ["sponsorBlocker@ajay.app"],
+      "verified": "2026-12-08 CWS id + AMO guid both resolve to Ajay Ramachandran's SponsorBlock"
+    },
+    {
+      "product": "DarkMode (Landis)",
+      "chromium_ids": ["engkmokfinknofjifodnakjedibbbahe", "lpelmfedjclfjoflgohgghbcmpfhabcl"],
+      "gecko_ids": ["darkmode@landis.cc"],
+      "verified": "2026-12-08 Mike's own extension; chromium ids are path-derived (unpacked) and differ per browser; gecko id is the AMO-style guid"
+    },
+    {
+      "product": "Gmail Accent (Landis)",
+      "chromium_ids": ["hdkgkmhlbnlkmocdkbhejalpdgnffhga"],
+      "gecko_ids": ["gmail-accent@addons.landis.cc"],
+      "verified": "2026-12-08 Mike's own extension, unpacked chromium build + AMO-style gecko id"
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "browser-suite-audit"
+version = "0.9.0"
+description = "Inventory, reconcile and update browser extensions across every browser on a machine"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+authors = [{ name = "Michael Landis" }]
+keywords = ["browser", "extensions", "chromium", "firefox", "gecko", "audit", "inventory"]
+classifiers = [
+  "Environment :: Console",
+  "Intended Audience :: End Users/Desktop",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: System :: Systems Administration",
+  "Topic :: Utilities",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/<you>/browser-suite-audit"
+
+[project.scripts]
+browser-suite-audit = "browser_suite_audit:main"
+
+[tool.setuptools]
+py-modules = ["browser_suite_audit"]
+
+[tool.setuptools.package-data]
+"*" = ["cross-store-ids.json"]
